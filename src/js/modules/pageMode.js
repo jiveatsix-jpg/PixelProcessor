@@ -5,8 +5,9 @@
 // override on top of the automatic reflow. See _pushOverflow/_pullBack below.
 
 import { $ } from '../utils/dom.js';
-import { syncActiveTabContent, registerRawTextGetter } from '../state.js';
+import { state, syncActiveTabContent, registerRawTextGetter, savePageSizeToStorage } from '../state.js';
 import { debounce } from '../utils/debounce.js';
+import { getPageSize } from '../config.js';
 
 let _editor    = null;
 let _container = null;
@@ -29,6 +30,21 @@ export function initPageMode(editor) {
         _applyMargins(mY.value, mX.value);
         mY.oninput = () => _applyMargins(mY.value, mX.value);
         mX.oninput = () => _applyMargins(mX.value, mX.value);
+    }
+
+    // Page size (Letter/A4/...)
+    _applyPageSize(state.pageSize);
+    const sizeSelect = $('page-size-select');
+    if (sizeSelect) {
+        sizeSelect.value = state.pageSize;
+        sizeSelect.onchange = () => {
+            state.pageSize = sizeSelect.value;
+            savePageSizeToStorage();
+            _applyPageSize(state.pageSize);
+            // Every page's available height just changed — re-paginate the
+            // whole document now rather than waiting for the next keystroke.
+            _repaginateAll();
+        };
     }
 
     // Build initial page structure from saved content
@@ -54,6 +70,12 @@ export function initPageMode(editor) {
 function _applyMargins(y, x) {
     _container.style.setProperty('--page-padding-y', y + 'px');
     _container.style.setProperty('--page-padding-x', x + 'px');
+}
+
+function _applyPageSize(id) {
+    const { width, height } = getPageSize(id);
+    _container.style.setProperty('--page-width', width + 'px');
+    _container.style.setProperty('--page-height', height + 'px');
 }
 
 // ── Page Lifecycle ────────────────────────────────────────────────────────────
@@ -664,9 +686,10 @@ function _pushOverflow(startIdx) {
 
         const flow = _flowChildren(contentEl);
         const heights = flow.map(el => el.offsetHeight); // single read pass, no writes yet
-        const cut = _findOverflowIndex(heights, _availableHeight(contentEl));
+        let cut = _findOverflowIndex(heights, _availableHeight(contentEl));
         contentEl.scrollTop = 0;
-        if (cut === -1) break; // this page fits; nothing left to push forward
+        if (cut === 0) cut = 1; // a block taller than the page fits nowhere: leave it here, push only what follows
+        if (cut === -1 || cut >= flow.length) break; // nothing left to push forward
 
         if (idx + 1 >= _getPageContents().length) {
             _createPage(idx + 1);
@@ -825,6 +848,16 @@ export function flushReflowNow(fromPageIdx) {
         _pullBack(start);
     });
     _updateRawText();
+}
+
+/** Re-paginate every page after a change that affects all of them at once.
+ *  _pushOverflow stops at the first page that fits, which is only correct when
+ *  a single page changed — here any later page may overflow on its own. */
+function _repaginateAll() {
+    _withCursorPreserved(() => {
+        for (let i = 0; i < _getPageContents().length; i++) _pushOverflow(i);
+    });
+    flushReflowNow(0);
 }
 
 // ── Public API ────────────────────────────────────────────────────────────────

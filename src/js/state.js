@@ -2,7 +2,7 @@
 // Single source of truth with pub/sub for state changes.
 // Modules subscribe to specific keys and are notified on change.
 
-import { DEFAULT_PALETTE, DEFAULT_PUNCT_CHARS, LS_KEYS } from './config.js';
+import { DEFAULT_PALETTE, DEFAULT_PUNCT_CHARS, DEFAULT_PAGE_SIZE, LS_KEYS } from './config.js';
 
 const _listeners = new Map(); // key → Set<callback>
 
@@ -12,6 +12,7 @@ const _state = {
     isPagedMode : true,
     currentPalette: [...DEFAULT_PALETTE],
     punctChars    : DEFAULT_PUNCT_CHARS,
+    pageSize      : DEFAULT_PAGE_SIZE,
 };
 
 /** Get a shallow clone of state (read-only snapshot). */
@@ -102,6 +103,12 @@ export function loadStateFromStorage() {
         if (chars) _state.punctChars = chars;
     } catch { /* keep default */ }
 
+    // Page size (Letter/A4/...)
+    try {
+        const size = localStorage.getItem(LS_KEYS.PAGE_SIZE);
+        if (size) _state.pageSize = size;
+    } catch { /* keep default */ }
+
     _state.isPagedMode = true;
     _notify('all', _state, null);
 }
@@ -136,6 +143,14 @@ export function saveActiveTabIdToStorage() {
         localStorage.setItem(LS_KEYS.ACTIVE_TAB_ID, _state.activeTabId);
     } catch (e) {
         console.error('Failed to save active tab id:', e);
+    }
+}
+
+export function savePageSizeToStorage() {
+    try {
+        localStorage.setItem(LS_KEYS.PAGE_SIZE, _state.pageSize);
+    } catch (e) {
+        console.error('Failed to save page size:', e);
     }
 }
 

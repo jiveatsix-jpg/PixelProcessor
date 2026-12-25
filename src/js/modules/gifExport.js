@@ -7,7 +7,7 @@
 
 import { $ } from '/js/utils/dom.js';
 import { state } from '/js/state.js';
-import { PAGE_WIDTH, PAGE_HEIGHT, GIF_SCALE, GIF_FPS, GIF_MIN_FRAMES, GIF_MAX_FRAMES } from '/js/config.js';
+import { getPageSize, GIF_SCALE, GIF_FPS, GIF_MIN_FRAMES, GIF_MAX_FRAMES } from '/js/config.js';
 import { GIFEncoder, quantize, applyPalette } from 'gifenc';
 import { captureElement } from './pdfExport.js';
 
@@ -60,6 +60,7 @@ async function _exportGIF() {
             duration: parseFloat(cs.getPropertyValue('--anim-duration')) || 1,
         };
     });
+    const { width: pageW, height: pageH } = getPageSize(state.pageSize);
     const totalDuration = Math.max(...spans.map(s => s.duration));
     const frameCount = Math.min(GIF_MAX_FRAMES, Math.max(GIF_MIN_FRAMES, Math.round(totalDuration * GIF_FPS)));
     const delayMs = Math.round((totalDuration * 1000) / frameCount);
@@ -79,7 +80,7 @@ async function _exportGIF() {
                 s.el.style.setProperty('color', _chromaColorAt(s.color1, s.color2, localT));
             });
 
-            const canvas = await captureElement(page, PAGE_WIDTH, PAGE_HEIGHT, GIF_SCALE);
+            const canvas = await captureElement(page, pageW, pageH, GIF_SCALE);
             const ctx = canvas.getContext('2d');
             const { data, width, height } = ctx.getImageData(0, 0, canvas.width, canvas.height);
             const palette = quantize(data, 256);

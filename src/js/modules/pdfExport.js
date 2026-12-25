@@ -5,7 +5,7 @@
 
 import { $ } from '/js/utils/dom.js';
 import { state } from '/js/state.js';
-import { PAGE_WIDTH, PAGE_HEIGHT, PDF_W_IN, PDF_H_IN, PDF_SCALE } from '/js/config.js';
+import { getPageSize, PDF_SCALE } from '/js/config.js';
 import html2canvas from 'html2canvas';
 import { jsPDF } from 'jspdf';
 
@@ -45,11 +45,8 @@ export async function buildPdfFromCurrentPages() {
     const pages = Array.from(document.querySelectorAll('.editor-page'));
     if (!pages.length) return null;
 
-    // Letter size: 8.5 x 11 inches at 96 DPI = 816 x 1056 px
-    const PAGE_W_PX = PAGE_WIDTH;
-    const PAGE_H_PX = PAGE_HEIGHT;
-    const pdfW_in   = PDF_W_IN;   // 8.5
-    const pdfH_in   = PDF_H_IN;   // 11
+    // Matches whatever page size the user has selected in the toolbar.
+    const { width: PAGE_W_PX, height: PAGE_H_PX, pdfWIn: pdfW_in, pdfHIn: pdfH_in } = getPageSize(state.pageSize);
 
     const pdf = new jsPDF({ unit: 'in', format: [pdfW_in, pdfH_in], orientation: 'portrait' });
 
