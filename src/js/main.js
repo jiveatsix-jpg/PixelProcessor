@@ -15,6 +15,14 @@ import { initZoom } from './modules/zoom.js';
 import { initHeadless } from './modules/headless.js';
 import { initTutorial } from './modules/tutorial.js';
 import { initInfoTooltip } from './modules/infoTooltip.js';
+import { logAnomaly } from './utils/anomalyLog.js';
+
+window.addEventListener('error', (e) => {
+    logAnomaly(`uncaught error: ${e.message} at ${e.filename}:${e.lineno}:${e.colno}`);
+});
+window.addEventListener('unhandledrejection', (e) => {
+    logAnomaly(`unhandled rejection: ${e.reason?.message || e.reason}`);
+});
 
 document.addEventListener('DOMContentLoaded', () => {
     const editor = document.getElementById('editor');
@@ -25,6 +33,7 @@ document.addEventListener('DOMContentLoaded', () => {
             console.log(`${name} OK`);
         } catch (e) {
             console.error(`${name} ERROR:`, e);
+            logAnomaly(`init error in ${name}: ${e?.message || e}`);
         }
     };
 

@@ -1,6 +1,8 @@
+use std::io::Write;
 use std::sync::Mutex;
 
 use serde::Serialize;
+use tauri::Manager;
 
 // ── Headless import/export ───────────────────────────────────────────────────
 // Supports launching the app with `--import <path.pxp> [--export-dir <dir>]`
@@ -86,6 +88,24 @@ fn save_pdf_and_exit(
     Ok(written_path)
 }
 
+/// Appends one line to `<app log dir>/anomalies.log`, creating the file and
+/// directory if needed. Separate from tauri-plugin-log's own file (which only
+/// runs in debug builds, see `run()` below) so perf/error anomalies reported
+/// by the frontend are captured in release builds too — the ones users
+/// actually run. The caller supplies an already-timestamped line.
+#[tauri::command]
+fn log_anomaly(app: tauri::AppHandle, message: String) -> Result<(), String> {
+    let dir = app.path().app_log_dir().map_err(|e| e.to_string())?;
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let path = dir.join("anomalies.log");
+    let mut file = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(&path)
+        .map_err(|e| e.to_string())?;
+    writeln!(file, "{message}").map_err(|e| e.to_string())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let headless_import = parse_headless_args();
@@ -96,7 +116,8 @@ pub fn run() {
         .manage(HeadlessState(Mutex::new(headless_import)))
         .invoke_handler(tauri::generate_handler![
             get_headless_import,
-            save_pdf_and_exit
+            save_pdf_and_exit,
+            log_anomaly
         ])
         .setup(|app| {
             if cfg!(debug_assertions) {

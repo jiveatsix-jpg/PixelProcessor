@@ -7,6 +7,7 @@
 import { $ } from '../utils/dom.js';
 import { state, syncActiveTabContent, registerRawTextGetter, savePageSizeToStorage } from '../state.js';
 import { debounce } from '../utils/debounce.js';
+import { logAnomaly } from '../utils/anomalyLog.js';
 import { getPageSize } from '../config.js';
 
 let _editor    = null;
@@ -16,6 +17,8 @@ let _rawText   = '';
 const TAB_SIZE = 40; // 40px tab stops
 const MAX_PAGES = 300; // safety circuit-breaker against a runaway reflow loop, not a content cap
 const PULL_BACK_DEBOUNCE_MS = 150;
+const REFLOW_WARN_MS = 100; // scheduleReflow runs synchronously on every keystroke — flag it if it's slow enough to feel laggy
+const CASCADE_WARN_PAGES = 10; // a push/pull-back touching this many pages in one go is itself anomalous
 
 /** Initialize Page Mode. Called once at startup. */
 export function initPageMode(editor) {
@@ -702,6 +705,13 @@ function _pushOverflow(startIdx) {
 
         idx++; // the next page may now overflow too — check it next iteration
     }
+
+    if (guard >= MAX_PAGES) {
+        logAnomaly(`pushOverflow hit the MAX_PAGES guard (${MAX_PAGES}) starting from page ${startIdx} — ` +
+            `circuit breaker tripped, content may be left inconsistent`);
+    } else if (guard > CASCADE_WARN_PAGES) {
+        logAnomaly(`pushOverflow cascaded through ${guard} pages starting from page ${startIdx}`);
+    }
 }
 
 /** Tier 2: pull content back from later pages into earlier ones that have
@@ -750,6 +760,13 @@ function _pullBack(startIdx) {
         // have room to reach further. Otherwise this page is as full as
         // it'll get — move to the next pair.
         if (!pulledAll) idx++;
+    }
+
+    if (guard >= MAX_PAGES) {
+        logAnomaly(`pullBack hit the MAX_PAGES guard (${MAX_PAGES}) starting from page ${startIdx} — ` +
+            `circuit breaker tripped, content may be left inconsistent`);
+    } else if (guard > CASCADE_WARN_PAGES) {
+        logAnomaly(`pullBack cascaded through ${guard} pages starting from page ${startIdx}`);
     }
     _removeTrailingEmptyPages(); // catches only the last page in the document, which has no "next" pair to trigger removal above
 }
@@ -830,10 +847,17 @@ const _flushPullBack = debounce(() => {
 /** Call after routine typing: pushes overflow immediately, defers pull-back. */
 export function scheduleReflow(fromPageIdx) {
     if (fromPageIdx < 0) return;
+    const t0 = performance.now();
     _minDirtyPage = Math.min(_minDirtyPage, fromPageIdx);
     _withCursorPreserved(() => _pushOverflow(fromPageIdx));
     _updateRawText();
     _flushPullBack();
+
+    const elapsed = performance.now() - t0;
+    if (elapsed > REFLOW_WARN_MS) {
+        logAnomaly(`slow reflow: ${elapsed.toFixed(1)}ms from page ${fromPageIdx}, ` +
+            `${_getPageContents().length} pages, ${_rawText.length} chars`);
+    }
 }
 
 /** Call after discrete one-shot actions (paste, add/delete page, drag-
