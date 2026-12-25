@@ -1,6 +1,6 @@
 // ── Tab / Document Manager ────────────────────────────────────────────────────
 
-import { state, syncActiveTabContent, saveDocumentsToStorage, genId } from '/js/state.js';
+import { state, syncActiveTabContent, saveDocumentsToStorage, saveActiveTabIdToStorage, genId } from '/js/state.js';
 import { $, on } from '/js/utils/dom.js';
 import { renderPages } from '/js/modules/pageMode.js';
 import { renderGrid } from '/js/modules/grid/index.js';
@@ -90,6 +90,7 @@ export function renderTabs() {
 export function loadActiveTab() {
     const doc = state.documents.find(d => d.id === state.activeTabId);
     if (!doc) return;
+    saveActiveTabIdToStorage(); // every path that switches tabs ends up here — persist it in one place
     renderTabs();
 
     // Show/hide editor areas based on type

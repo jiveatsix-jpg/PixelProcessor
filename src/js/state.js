@@ -83,6 +83,12 @@ export function loadStateFromStorage() {
     });
 
     _state.activeTabId = _state.documents[0].id;
+    try {
+        const savedActiveId = localStorage.getItem(LS_KEYS.ACTIVE_TAB_ID);
+        if (savedActiveId && _state.documents.some(d => d.id === savedActiveId)) {
+            _state.activeTabId = savedActiveId;
+        }
+    } catch { /* keep default (first document) */ }
 
     // Palette
     try {
@@ -122,6 +128,14 @@ export function savePunctCharsToStorage() {
         localStorage.setItem(LS_KEYS.PUNCT_CHARS, _state.punctChars);
     } catch (e) {
         console.error('Failed to save punctuation character set:', e);
+    }
+}
+
+export function saveActiveTabIdToStorage() {
+    try {
+        localStorage.setItem(LS_KEYS.ACTIVE_TAB_ID, _state.activeTabId);
+    } catch (e) {
+        console.error('Failed to save active tab id:', e);
     }
 }
 

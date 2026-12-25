@@ -46,4 +46,5 @@ export const LS_KEYS = {
     PUNCT_CHARS   : 'pixelPunctChars',
     TUTORIAL_SEEN : 'pixelHasSeenTutorial',
     INFO_MODE     : 'pixelInfoModeOn',
+    ACTIVE_TAB_ID : 'pixelActiveTabId',
 };
