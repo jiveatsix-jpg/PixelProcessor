@@ -94,6 +94,8 @@ function startHeaderEdit(th) {
     const input = document.createElement('input');
     input.type = 'text';
     input.className = 'grid-header-editor';
+    input.spellcheck = true;
+    input.lang = 'es';
     input.value = orig;
     th.textContent = '';
     th.appendChild(input);
@@ -296,6 +298,8 @@ function startCellEdit(td) {
         const input = document.createElement('input');
         input.type = 'text';
         input.className = 'grid-cell-editor';
+        input.spellcheck = true;
+        input.lang = 'es';
         input.value = origValue;
         td.textContent = '';
         td.appendChild(input);
