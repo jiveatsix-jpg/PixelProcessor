@@ -31,8 +31,22 @@ export function initPageMode(editor) {
     const mX = $('page-margin-x');
     if (mY && mX) {
         _applyMargins(mY.value, mX.value);
-        mY.oninput = () => _applyMargins(mY.value, mX.value);
-        mX.oninput = () => _applyMargins(mX.value, mX.value);
+        let applied = { y: mY.value, x: mX.value };
+        for (const input of [mY, mX]) {
+            // min/max don't restrict typing, so skip blank and out-of-range
+            // values: repaginating with them would scatter the document.
+            input.oninput = () => {
+                if (![mY, mX].every(i => i.value !== '' && i.validity.valid)) return;
+                applied = { y: mY.value, x: mX.value };
+                _applyMargins(applied.y, applied.x);
+                _repaginateAll();
+            };
+            // Leaving the field with a skipped value: show what is in effect.
+            input.onchange = () => {
+                mY.value = applied.y;
+                mX.value = applied.x;
+            };
+        }
     }
 
     // Page size (Letter/A4/...)
