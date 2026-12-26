@@ -15,6 +15,7 @@ import { initZoom } from './modules/zoom.js';
 import { initHeadless } from './modules/headless.js';
 import { initTutorial } from './modules/tutorial.js';
 import { initInfoTooltip } from './modules/infoTooltip.js';
+import { initTheater } from './modules/theater/index.js';
 import { logAnomaly } from './utils/anomalyLog.js';
 
 window.addEventListener('error', (e) => {
@@ -38,6 +39,7 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     safeInit('State',       () => loadStateFromStorage());
+    safeInit('Theater',     () => initTheater());
     safeInit('PageMode',    () => initPageMode(editor));
     safeInit('Tabs',        () => { initTabs(editor); initDocumentButtons(editor); });
     safeInit('Formatting',  () => initFormatting(editor));

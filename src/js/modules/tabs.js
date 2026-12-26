@@ -1,6 +1,6 @@
 // ── Tab / Document Manager ────────────────────────────────────────────────────
 
-import { state, syncActiveTabContent, saveDocumentsToStorage, saveActiveTabIdToStorage, genId } from '/js/state.js';
+import { state, syncActiveTabContent, saveDocumentsToStorage, saveActiveTabIdToStorage, notifyActiveTabLoaded, genId } from '/js/state.js';
 import { $, on } from '/js/utils/dom.js';
 import { renderPages } from '/js/modules/pageMode.js';
 import { renderGrid } from '/js/modules/grid/index.js';
@@ -114,6 +114,7 @@ export function loadActiveTab() {
             _editor.innerHTML = doc.content || '<p></p>';
         }
     }
+    notifyActiveTabLoaded();
 }
 
 export function newDocument() {
@@ -153,10 +154,12 @@ export function newGridDocument() {
     loadActiveTab();
 }
 
-export function injectDocument(title, content) {
+export function injectDocument(title, content, theater = null) {
     syncActiveTabContent(_editor);
     const newId = genId();
-    state.documents.push({ id: newId, title, type: 'word', content });
+    const doc = { id: newId, title, type: 'word', content };
+    if (theater) doc.theater = theater;
+    state.documents.push(doc);
     state.activeTabId = newId;
     saveDocumentsToStorage();
     loadActiveTab();

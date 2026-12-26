@@ -14,6 +14,11 @@ let _editor    = null;
 let _container = null;
 let _rawText   = '';
 
+// Optional hook that styles the lines of the given pages. It runs before every
+// measurement, because styling can change line heights.
+let _decorateLines = () => {};
+export function setLineDecorator(fn) { _decorateLines = fn; }
+
 const TAB_SIZE = 40; // 40px tab stops
 const MAX_PAGES = 300; // safety circuit-breaker against a runaway reflow loop, not a content cap
 const PULL_BACK_DEBOUNCE_MS = 150;
@@ -39,7 +44,7 @@ export function initPageMode(editor) {
                 if (![mY, mX].every(i => i.value !== '' && i.validity.valid)) return;
                 applied = { y: mY.value, x: mX.value };
                 _applyMargins(applied.y, applied.x);
-                _repaginateAll();
+                repaginateAll();
             };
             // Leaving the field with a skipped value: show what is in effect.
             input.onchange = () => {
@@ -60,7 +65,7 @@ export function initPageMode(editor) {
             _applyPageSize(state.pageSize);
             // Every page's available height just changed — re-paginate the
             // whole document now rather than waiting for the next keystroke.
-            _repaginateAll();
+            repaginateAll();
         };
     }
 
@@ -855,6 +860,7 @@ const _flushPullBack = debounce(() => {
     const start = _minDirtyPage;
     _minDirtyPage = Infinity;
     if (start === Infinity) return;
+    _decorateLines(_getPageContents());
     _withCursorPreserved(() => _pullBack(start));
     _updateRawText();
 }, PULL_BACK_DEBOUNCE_MS);
@@ -863,6 +869,7 @@ const _flushPullBack = debounce(() => {
 export function scheduleReflow(fromPageIdx) {
     if (fromPageIdx < 0) return;
     const t0 = performance.now();
+    _decorateLines(_getPageContents().slice(fromPageIdx, fromPageIdx + 1));
     _minDirtyPage = Math.min(_minDirtyPage, fromPageIdx);
     _withCursorPreserved(() => _pushOverflow(fromPageIdx));
     _updateRawText();
@@ -879,6 +886,7 @@ export function scheduleReflow(fromPageIdx) {
  *  reparent, initial load) where both push and pull-back should happen now. */
 export function flushReflowNow(fromPageIdx) {
     if (fromPageIdx < 0) return;
+    _decorateLines(_getPageContents());
     _minDirtyPage = Math.min(_minDirtyPage, fromPageIdx);
     const start = _minDirtyPage;
     _minDirtyPage = Infinity;
@@ -892,7 +900,8 @@ export function flushReflowNow(fromPageIdx) {
 /** Re-paginate every page after a change that affects all of them at once.
  *  _pushOverflow stops at the first page that fits, which is only correct when
  *  a single page changed — here any later page may overflow on its own. */
-function _repaginateAll() {
+export function repaginateAll() {
+    _decorateLines(_getPageContents());
     _withCursorPreserved(() => {
         for (let i = 0; i < _getPageContents().length; i++) _pushOverflow(i);
     });

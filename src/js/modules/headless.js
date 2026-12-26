@@ -10,6 +10,7 @@
 
 import { injectDocument } from './tabs.js';
 import { buildPdfFromCurrentPages } from './pdfExport.js';
+import { sanitizeTheater } from './theater/model.js';
 
 export async function initHeadless() {
     if (!window.__TAURI__) return; // plain browser dev mode — nothing to do
@@ -19,8 +20,8 @@ export async function initHeadless() {
     if (!headless) return; // normal interactive launch — no --import flag
 
     try {
-        const { title, content } = JSON.parse(headless.pxp_json);
-        injectDocument(title, content);
+        const { title, content, theater } = JSON.parse(headless.pxp_json);
+        injectDocument(title, content, sanitizeTheater(theater));
 
         // Same signal pageMode.js already uses to avoid measuring against
         // fallback web-font metrics before the pixel-art font has loaded.

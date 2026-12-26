@@ -3,6 +3,10 @@
 // Modules subscribe to specific keys and are notified on change.
 
 import { DEFAULT_PALETTE, DEFAULT_PUNCT_CHARS, DEFAULT_PAGE_SIZE, LS_KEYS } from './config.js';
+import { sanitizeTheater } from './modules/theater/model.js';
+import { genId } from './utils/id.js';
+
+export { genId };
 
 const _listeners = new Map(); // key → Set<callback>
 
@@ -47,6 +51,11 @@ export function subscribe(key, callback) {
     };
 }
 
+/** Announce that the active tab has just been rendered. */
+export function notifyActiveTabLoaded() {
+    _notify('activeTabLoaded', _state.activeTabId, null);
+}
+
 /** Notify all listeners for a key. */
 function _notify(key, value, prev) {
     _listeners.get(key)?.forEach(cb => cb(value, prev));
@@ -78,6 +87,11 @@ export function loadStateFromStorage() {
     // Ensure legacy docs get a type
     _state.documents.forEach(d => {
         if (!d.type) d.type = 'word';
+        if (d.theater !== undefined) {
+            const theater = sanitizeTheater(d.theater);
+            if (theater) d.theater = theater;
+            else delete d.theater;
+        }
         if (d.type === 'grid' && d.grid && !d.grid.fontFamily) {
             d.grid.fontFamily = "'Press Start 2P', monospace";
         }
@@ -206,14 +220,6 @@ export function syncActiveTabContent(editor) {
         doc.content = editor.innerHTML;
     }
     _notify('documents', _state.documents, null);
-}
-
-// ── ID generation ──────────────────────────────────────────────────────────────
-
-/** Generate a unique document id (Date.now() alone can collide within the same ms). */
-export function genId() {
-    if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID();
-    return Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
 }
 
 // ── Backwards compatibility: export state object for modules that read directly ─

@@ -812,6 +812,172 @@ body.reading-mode .exit-reading-mode {
     display: block;
 }
 
+/* ── Theater Mode ─────────────────────────────────────────────── */
+
+/* Padding, never margin: the reflow engine measures offsetHeight. */
+.editor-line.theater-heading {
+    text-align: center;
+    font-weight: bold;
+}
+.editor-line.theater-direction {
+    font-style: italic;
+    padding-left: 40px;
+}
+
+#btn-theater:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.theater-suggestions {
+    position: fixed;
+    z-index: 90;
+    max-width: 420px;
+    background-color: var(--panel-color);
+    border: 2px solid var(--select-color);
+    box-shadow: 4px 4px 0 var(--shadow-color);
+    font-size: 12px;
+}
+.theater-suggestions.hidden,
+.theater-panel.hidden,
+body.reading-mode .theater-panel { display: none; }
+.theater-suggestion {
+    padding: 8px 10px;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+}
+.theater-suggestion:hover { background-color: #333; }
+.theater-suggestion.selected {
+    background-color: var(--select-color);
+    color: var(--bg-color);
+}
+
+/* Over the sidebar, so it never covers the page; docked on the right only when
+   the window is wide enough for sidebar + page + panel. */
+.theater-panel {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 250px;
+    z-index: 210;
+    padding: 16px 12px;
+    overflow-y: auto;
+    background-color: var(--panel-color);
+    border-right: 4px solid var(--border-color);
+    font-family: 'JetBrains Mono', 'Courier New', monospace;
+    font-size: 13px;
+    line-height: 1.4;
+}
+@media (min-width: 1500px) {
+    .theater-panel {
+        position: static;
+        flex: 0 0 320px;
+        border-right: none;
+        border-left: 4px solid var(--border-color);
+    }
+}
+.theater-panel button { font-family: inherit; }
+.theater-panel :is(button, input, textarea):focus-visible {
+    outline: 2px solid var(--text-color);
+    outline-offset: 1px;
+}
+.theater-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+.theater-header h2 {
+    font-family: var(--font-primary);
+    font-size: 16px;
+    color: var(--accent-color);
+}
+.theater-switch {
+    width: 100%;
+    padding: 8px;
+    background-color: var(--bg-color);
+    border: 2px solid var(--border-color);
+}
+.theater-switch[aria-checked="true"] {
+    border-color: var(--select-color);
+    color: var(--select-color);
+}
+.theater-tabs {
+    display: flex;
+    margin: 12px 0;
+}
+.theater-tabs button {
+    flex: 1 1 auto;
+    padding: 6px 2px;
+    font-size: 11px;
+    background-color: var(--bg-color);
+    border-bottom: 3px solid var(--border-color);
+}
+.theater-tabs button[aria-selected="true"] {
+    color: var(--select-color);
+    border-color: var(--select-color);
+}
+.theater-hint { margin: 12px 0; color: #B8B8B8; }
+.theater-meta { font-size: 11px; color: #B8B8B8; overflow-wrap: anywhere; }
+.theater-error { margin: 4px 0; color: var(--accent-color); }
+.theater-subtitle { margin: 16px 0 8px; font-size: 12px; }
+.theater-add { display: flex; gap: 6px; }
+.theater-input {
+    width: 100%;
+    min-width: 0;
+    margin: 4px 0;
+    padding: 6px;
+    background-color: var(--bg-color);
+    color: var(--text-color);
+    border: 2px solid var(--border-color);
+    font: inherit;
+    resize: vertical;
+}
+.theater-btn {
+    padding: 6px 8px;
+    font-size: 12px;
+    background-color: var(--bg-color);
+    border: 2px solid var(--border-color);
+}
+.theater-btn:hover { border-color: var(--select-color); }
+.theater-btn.danger { color: var(--accent-color); }
+.theater-list { list-style: none; margin-top: 8px; }
+.theater-card {
+    margin-bottom: 8px;
+    padding: 8px;
+    background-color: #242424;
+    border-left: 3px solid var(--border-color);
+}
+.theater-unlisted { border-left-color: var(--accent-color); }
+.theater-unlisted .theater-btn { margin-top: 6px; }
+.theater-card-title {
+    width: 100%;
+    font-size: 13px;
+    font-weight: bold;
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+.theater-card-title:hover { color: var(--select-color); }
+.theater-excerpt {
+    margin-top: 4px;
+    font-size: 12px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+}
+.theater-form { margin-top: 8px; }
+.theater-field { display: block; margin-top: 6px; font-size: 11px; }
+.theater-confirm {
+    margin: 8px 0;
+    padding: 8px;
+    border: 2px solid var(--accent-color);
+}
+.theater-confirm .theater-btn { margin: 6px 6px 0 0; }
+
 /* ── Grid / Spreadsheet ───────────────────────────────────────── */
 
 .grid-container {

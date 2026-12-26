@@ -5,6 +5,7 @@ import { downloadText } from '/js/utils/dom.js';
 import { state, syncActiveTabContent, saveDocumentsToStorage } from '/js/state.js';
 import { injectDocument } from '/js/modules/tabs.js';
 import { getRawText } from '/js/modules/pageMode.js';
+import { serializePxp, parsePxp } from '/js/utils/pxp.js';
 
 /** Strip characters that are invalid in file names on Windows/macOS/Linux. */
 function _sanitizeFilename(name) {
@@ -23,8 +24,7 @@ export function initPersistence(editor) {
             const doc = state.documents.find(d => d.id === state.activeTabId);
             if (!doc) return;
 
-            const content = getRawText();
-            const json = JSON.stringify({ title: doc.title, content: content });
+            const json = serializePxp(doc, getRawText());
 
             if (window.__TAURI__ && window.__TAURI__.dialog) {
                 _saveTauriPXP(doc.title, json);
@@ -170,10 +170,8 @@ function _loadTXT(filename, text) {
 
 function _loadPXP(jsonString) {
     try {
-        const data = JSON.parse(jsonString);
-        if (data && data.title && data.content !== undefined) {
-            injectDocument(data.title, data.content);
-        }
+        const doc = parsePxp(jsonString);
+        if (doc) injectDocument(doc.title, doc.content, doc.theater);
     } catch (e) {
         console.error('PXP parse error', e);
         alert('Error al abrir archivo PXP.');

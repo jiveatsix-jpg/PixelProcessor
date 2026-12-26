@@ -54,6 +54,8 @@ const INFO_MAP = {
     'btn-grid-del-col': 'Elimina la columna seleccionada de la hoja de cálculo.',
     'btn-grid-import-csv': 'Importa datos desde un archivo CSV o TSV a la hoja de cálculo.',
     'btn-grid-export-csv': 'Exporta la hoja de cálculo actual como archivo CSV.',
+    'btn-theater': 'Abre el panel Teatro: ayuda para escribir guiones, con fichas de personajes y escenarios e índice de escenas.',
+    'theater-switch': 'Activa o desactiva el modo teatro en este documento. Las fichas se conservan al desactivarlo.',
     'btn-help': 'Vuelve a abrir el tutorial de bienvenida.',
 };
 
