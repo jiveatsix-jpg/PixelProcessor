@@ -64,8 +64,9 @@ export function initPageMode(editor) {
         };
     }
 
-    // Build initial page structure from saved content
-    _buildPagesFromRawText(_editor.innerText || '');
+    // No pages are built here: tabs.js renders the active document right after.
+    // Building them from the #editor placeholder synced that placeholder into
+    // the active document, wiping its saved text on every start.
     registerRawTextGetter(() => _serializePages());
 
     // Bind input events to all page content areas
